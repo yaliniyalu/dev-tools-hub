@@ -17,12 +17,14 @@ export async function startServer(options = {}) {
   }
   const defaultPort = Number(options.port || process.env.PORT || 3005);
   const defaultShell = process.platform === "win32" ? "powershell.exe" : (process.env.SHELL || "bash");
+  const mcpToken = process.env.DEV_TERMINAL_HUB_TOKEN;
+  if (options.mcp && !/^[A-Za-z0-9._~+/-]+=*$/.test(mcpToken || "")) {
+    throw new Error("--mcp requires a valid bearer token in DEV_TERMINAL_HUB_TOKEN.");
+  }
 
   const app = express();
   const server = http.createServer(app);
   const io = new Server(server);
-
-  app.use(express.static(path.join(rootDir, "public")));
 
   const manager = createCommandManager({
     io,
@@ -30,6 +32,12 @@ export async function startServer(options = {}) {
     defaultShell,
     rootDir: path.dirname(configPath),
   });
+
+  if (options.mcp) {
+    const { registerMcpEndpoint } = await import("./transport/mcp.js");
+    registerMcpEndpoint(app, manager, { port: defaultPort, token: mcpToken });
+  }
+  app.use(express.static(path.join(rootDir, "public")));
 
   await manager.initialize();
   registerSocketHandlers(io, manager);
@@ -42,8 +50,10 @@ export async function startServer(options = {}) {
   process.on("SIGINT", shutdown);
   process.on("SIGTERM", shutdown);
 
-  server.listen(defaultPort, () => {
-    console.log(`Server running on http://localhost:${defaultPort}`);
+  const host = options.mcp ? "127.0.0.1" : undefined;
+  server.listen(defaultPort, host, () => {
+    console.log(`Server running on http://${host || "localhost"}:${defaultPort}`);
     console.log(`Using config file: ${configPath}`);
+    if (options.mcp) console.log(`MCP endpoint: http://${host}:${defaultPort}/mcp`);
   });
 }

@@ -1,4 +1,5 @@
 import pty from 'node-pty';
+import { stripVTControlCharacters } from 'node:util';
 import { loadConfigFromDisk } from './configLoader.js';
 
 export function createCommandManager({ io, configPath, defaultShell, rootDir }) {
@@ -40,6 +41,31 @@ export function createCommandManager({ io, configPath, defaultShell, rootDir }) 
       configPath: runtime.configPath,
       global: runtime.config.global,
       commands: Array.from(runtime.commands.values()).map(toPublicState)
+    };
+  }
+
+  function listCommands() {
+    return Array.from(runtime.commands.values(), (command) => ({
+      id: command.id,
+      name: command.name,
+      status: command.status,
+      pid: command.process?.pid ?? null,
+      lastExitCode: command.lastExitCode,
+    }));
+  }
+
+  function readConsole(id, maxChars) {
+    const command = runtime.commands.get(id);
+    if (!command) return { ok: false, error: `Unknown command id: ${id}` };
+
+    const output = stripVTControlCharacters(command.output);
+    return {
+      ok: true,
+      id,
+      status: command.status,
+      lastExitCode: command.lastExitCode,
+      output: output.slice(-maxChars),
+      truncated: output.length > maxChars,
     };
   }
 
@@ -111,6 +137,7 @@ export function createCommandManager({ io, configPath, defaultShell, rootDir }) 
         ...runtime.config.global.defaultEnv,
         ...command.env
       };
+      delete env.DEV_TERMINAL_HUB_TOKEN;
 
       const ptyProcess = pty.spawn(shell, args, {
         name: 'xterm-color',
@@ -169,9 +196,11 @@ export function createCommandManager({ io, configPath, defaultShell, rootDir }) 
     }
 
     return new Promise((resolve) => {
+      const alreadyStopping = command.stopping;
       command.stopping = true;
       const waiter = () => resolve({ ok: true });
       command.stopWaiters.push(waiter);
+      if (alreadyStopping) return;
 
       try {
         command.process.kill();
@@ -281,6 +310,8 @@ export function createCommandManager({ io, configPath, defaultShell, rootDir }) 
   return {
     initialize,
     snapshot,
+    listCommands,
+    readConsole,
     runCommand,
     stopCommand,
     restartCommand,

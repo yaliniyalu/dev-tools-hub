@@ -16,8 +16,10 @@ function readOptions(args) {
         throw new Error(`${arg} requires a port between 1 and 65535.`);
       }
       options.port = value;
+    } else if (arg === '--mcp') {
+      options.mcp = true;
     } else if (arg === '--help' || arg === '-h') {
-      console.log('Usage: dev-terminal-hub [--config <file>] [--port <port>]');
+      console.log('Usage: dev-terminal-hub [--config <file>] [--port <port>] [--mcp]');
       process.exit(0);
     } else {
       throw new Error(`Unknown option: ${arg}`);
