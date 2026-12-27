@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { normalizeDoctorChecks } from './devDoctor.js';
 
 function resolveShell(requestedShell, platformDefault) {
   if (!requestedShell || !requestedShell.trim()) return platformDefault;
@@ -125,7 +126,13 @@ export function loadConfigFromDisk({ configPaths, defaultShell }) {
   const global = normalizeGlobal(rawGlobal, { defaultShell, rootDir: globalRootDir });
   const usedIds = new Set();
   const commandEntries = [];
+  const doctorChecks = [];
   for (const { configPath, parsed, rootDir } of sources) {
+    try {
+      doctorChecks.push(...normalizeDoctorChecks(parsed.doctorChecks));
+    } catch (error) {
+      throw new Error(`Invalid Dev Doctor config in ${configPath}: ${error.message}`);
+    }
     const rawCommands = Array.isArray(parsed.commands) ? parsed.commands : [];
     for (const entry of rawCommands) {
       try {
@@ -140,6 +147,7 @@ export function loadConfigFromDisk({ configPaths, defaultShell }) {
     configPaths: sources.map((source) => source.configPath),
     config: {
       global,
+      doctorChecks,
       commands: commandEntries.map((command) => ({
         id: command.id,
         name: command.name,

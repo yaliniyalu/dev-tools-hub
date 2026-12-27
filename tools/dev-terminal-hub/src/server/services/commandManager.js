@@ -2,6 +2,7 @@ import pty from 'node-pty';
 import path from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 import { loadConfigFromDisk } from './configLoader.js';
+import { runDoctorChecks } from './devDoctor.js';
 
 export function createCommandManager({ io, configPaths, defaultShell }) {
   const runtime = {
@@ -15,11 +16,23 @@ export function createCommandManager({ io, configPaths, defaultShell }) {
         defaultShell,
         defaultEnv: {}
       },
-      commands: []
+      commands: [],
+      doctorChecks: []
     },
     commands: new Map()
   };
   let reloadInProgress;
+  let doctorRun;
+
+  async function runDoctor() {
+    if (doctorRun) return doctorRun;
+    doctorRun = runDoctorChecks(runtime.config.doctorChecks);
+    try {
+      return await doctorRun;
+    } finally {
+      doctorRun = null;
+    }
+  }
 
   function toPublicState(command) {
     return {
@@ -314,6 +327,7 @@ export function createCommandManager({ io, configPaths, defaultShell }) {
   return {
     initialize,
     snapshot,
+    runDoctor,
     listCommands,
     readConsole,
     runCommand,

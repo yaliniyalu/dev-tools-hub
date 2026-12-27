@@ -31,6 +31,7 @@
         <div class="sidebar-view-nav">
           <button id="viewTerminalBtn" class="btn sidebar-nav-btn active" type="button">Terminal</button>
           <button id="viewOverviewBtn" class="btn sidebar-nav-btn" type="button">Overview</button>
+          <button id="viewDoctorBtn" class="btn sidebar-nav-btn" type="button">Dev Doctor</button>
         </div>
       </div>
 
@@ -74,12 +75,26 @@
       <div id="overview-panel" class="overview-panel" hidden>
         <div id="overviewGrid" class="overview-grid"></div>
       </div>
+
+      <section id="doctor-panel" class="doctor-panel" aria-labelledby="doctorTitle" hidden>
+        <div class="main-head">
+          <div>
+            <h2 id="doctorTitle">Dev Doctor</h2>
+            <p>Check local TCP ports and service health endpoints.</p>
+          </div>
+          <button id="runDoctorBtn" class="btn btn-reload" type="button">Run checks</button>
+        </div>
+        <div class="doctor-content">
+          <p id="doctorStatus" role="status">Run checks to diagnose your local setup.</p>
+          <ul id="doctorResults" class="doctor-results"></ul>
+        </div>
+      </section>
     </main>
   </div>
 
   <script src="/socket.io/socket.io.js"></script>
   <script src="https://unpkg.com/@xterm/xterm/lib/xterm.js"></script>
   <script src="https://unpkg.com/@xterm/addon-fit/lib/addon-fit.js"></script>
-  <script src="/app.js?v=7"></script>
+  <script src="/app.js?v=8"></script>
 </body>
 </html>

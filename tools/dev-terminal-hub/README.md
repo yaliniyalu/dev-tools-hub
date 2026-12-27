@@ -63,6 +63,23 @@ Explicit files are required and load in the order given. The first file's option
 
 The dashboard's reload button rereads all files and picks up newly added or removed local companions.
 
+## Dev Doctor
+
+Add a top-level `doctorChecks` array to your Hub config, reload the config, then open **Dev Doctor** and select **Run checks**. Shared and local config files can each contribute checks.
+
+```json
+{
+  "doctorChecks": [
+    { "type": "port", "name": "Frontend port before startup", "port": 5173 },
+    { "type": "http", "name": "API readiness", "url": "http://127.0.0.1:3000/health" }
+  ]
+}
+```
+
+A `port` check tries to briefly bind the TCP port on loopback and wildcard addresses. Run it before starting the service that needs the port. An `http` check sends a GET to a configured loopback URL and passes on a 2xx response. It reports redirects and other non-2xx responses as failures and times out after three seconds. Use `localhost`, `127.0.0.1`, or `[::1]` for the host.
+
+The workspace config includes a health check for the Fake Notification Gateway. Start the gateway from the Hub and run the check again to see it pass.
+
 ## Use the hub from an MCP agent
 
 Add `--mcp` to the consuming project's hub script using the same config file as the browser UI.

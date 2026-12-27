@@ -316,7 +316,7 @@ body {
   filter: none;
 }
 
-#terminal-panel {
+#terminal-panel:not([hidden]) {
   display: flex;
   flex-direction: column;
   flex: 1;
@@ -377,8 +377,68 @@ body {
 /* Sidebar view navigation */
 .sidebar-view-nav {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   padding-top: 10px;
+}
+
+.doctor-panel {
+  overflow-y: auto;
+}
+
+.doctor-panel .btn:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.doctor-content {
+  padding: 18px;
+}
+
+.doctor-content p {
+  margin: 0;
+  color: var(--text-soft);
+}
+
+.doctor-results {
+  display: grid;
+  gap: 10px;
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+}
+
+.doctor-results li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 12px;
+  align-items: center;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--surface-muted);
+  overflow-wrap: anywhere;
+}
+
+.doctor-results p {
+  grid-column: 1 / -1;
+  font: 0.8rem/1.5 "IBM Plex Mono", Consolas, monospace;
+}
+
+.doctor-badge {
+  padding: 3px 7px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.doctor-badge.pass {
+  color: #0c5732;
+  background: #d4f6e3;
+}
+
+.doctor-badge.fail {
+  color: #8e2222;
+  background: #ffe1e1;
 }
 
 .sidebar-nav-btn {

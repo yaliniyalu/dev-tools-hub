@@ -37,6 +37,10 @@ export async function startServer(options = {}) {
     const { registerMcpEndpoint } = await import("./transport/mcp.js");
     registerMcpEndpoint(app, manager, { port: defaultPort, token: mcpToken });
   }
+  app.post("/api/doctor/run", async (req, res) => {
+    if (req.get("X-Dev-Doctor") !== "run") return res.sendStatus(400);
+    res.json({ checks: await manager.runDoctor() });
+  });
   app.use(express.static(path.join(rootDir, "public")));
 
   await manager.initialize();

@@ -26,9 +26,14 @@ const elements = {
   themeTglBtn: document.getElementById('themeTglBtn'),
   viewTerminalBtn: document.getElementById('viewTerminalBtn'),
   viewOverviewBtn: document.getElementById('viewOverviewBtn'),
+  viewDoctorBtn: document.getElementById('viewDoctorBtn'),
   terminalPanel: document.getElementById('terminal-panel'),
   overviewPanel: document.getElementById('overview-panel'),
-  overviewGrid: document.getElementById('overviewGrid')
+  overviewGrid: document.getElementById('overviewGrid'),
+  doctorPanel: document.getElementById('doctor-panel'),
+  runDoctorBtn: document.getElementById('runDoctorBtn'),
+  doctorStatus: document.getElementById('doctorStatus'),
+  doctorResults: document.getElementById('doctorResults')
 };
 
 const term = new Terminal({
@@ -457,12 +462,53 @@ function switchView(v) {
   state.view = v;
   const isTerminal = v === 'terminal';
   elements.terminalPanel.hidden = !isTerminal;
-  elements.overviewPanel.hidden = isTerminal;
+  elements.overviewPanel.hidden = v !== 'overview';
+  elements.doctorPanel.hidden = v !== 'doctor';
   elements.viewTerminalBtn.classList.toggle('active', isTerminal);
-  elements.viewOverviewBtn.classList.toggle('active', !isTerminal);
+  elements.viewOverviewBtn.classList.toggle('active', v === 'overview');
+  elements.viewDoctorBtn.classList.toggle('active', v === 'doctor');
   if (isTerminal) {
     fitAddon.fit();
     scrollTerminalToBottom(term);
+  }
+}
+
+async function runDoctor() {
+  elements.runDoctorBtn.disabled = true;
+  elements.doctorStatus.textContent = 'Running checks…';
+  elements.doctorResults.replaceChildren();
+
+  try {
+    const response = await fetch('/api/doctor/run', {
+      method: 'POST',
+      headers: { 'X-Dev-Doctor': 'run' },
+      signal: AbortSignal.timeout(10000)
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const { checks } = await response.json();
+    if (!checks.length) {
+      elements.doctorStatus.textContent = 'Add a doctorChecks array to your Hub config, then reload the config.';
+      return;
+    }
+
+    for (const check of checks) {
+      const item = document.createElement('li');
+      const name = document.createElement('strong');
+      const badge = document.createElement('span');
+      const detail = document.createElement('p');
+      name.textContent = check.name;
+      badge.className = `doctor-badge ${check.status}`;
+      badge.textContent = check.status === 'pass' ? 'Passed' : 'Failed';
+      detail.textContent = check.detail;
+      item.append(name, badge, detail);
+      elements.doctorResults.append(item);
+    }
+    const passed = checks.filter((check) => check.status === 'pass').length;
+    elements.doctorStatus.textContent = `${passed} of ${checks.length} checks passed.`;
+  } catch {
+    elements.doctorStatus.textContent = 'Could not run checks. Make sure the Hub is running and try again.';
+  } finally {
+    elements.runDoctorBtn.disabled = false;
   }
 }
 
@@ -693,6 +739,8 @@ window.addEventListener('resize', () => {
 
 elements.viewTerminalBtn.addEventListener('click', () => switchView('terminal'));
 elements.viewOverviewBtn.addEventListener('click', () => switchView('overview'));
+elements.viewDoctorBtn.addEventListener('click', () => switchView('doctor'));
+elements.runDoctorBtn.addEventListener('click', runDoctor);
 
 elements.termScrollBtn.addEventListener('click', () => scrollTerminalToBottom(term));
 
