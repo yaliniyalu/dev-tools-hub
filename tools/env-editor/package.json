@@ -1,0 +1,39 @@
+{
+  "name": "env-editor",
+  "version": "1.0.0",
+  "description": "Local browser editor for dotenvx-encrypted environment files",
+  "type": "module",
+  "bin": {
+    "env-edit": "./bin/env-edit.mjs"
+  },
+  "files": ["bin/", "dist/", "README.md"],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "vite build && esbuild server/main.ts --bundle --platform=node --format=esm --target=node22 --packages=external --outfile=dist/server.js",
+    "prepack": "npm run build",
+    "typecheck": "tsc -p tsconfig.server.json --noEmit && vue-tsc -p tsconfig.app.json --noEmit",
+    "lint": "tsc -p tsconfig.server.json --noEmit && vue-tsc -p tsconfig.app.json --noEmit",
+    "test": "node --experimental-strip-types --test --test-reporter spec tests/envdoc.test.ts tests/discover.test.ts tests/atomic.test.ts tests/guards.test.ts tests/http.test.ts tests/compat.test.ts"
+  },
+  "dependencies": {
+    "@dotenvx/dotenvx": "2.38.2",
+    "@dotenvx/primitives": "3.3.1"
+  },
+  "devDependencies": {
+    "@primevue/themes": "^4.4.1",
+    "monaco-editor": "^0.55.1",
+    "primeicons": "^7.0.0",
+    "primevue": "^4.4.1",
+    "vue": "^3.5.25",
+    "@tailwindcss/vite": "^4.1.17",
+    "@types/node": "^24.10.1",
+    "@vitejs/plugin-vue": "^6.0.2",
+    "esbuild": "0.28.2",
+    "tailwindcss": "^4.1.17",
+    "typescript": "^5.9.3",
+    "vite": "^7.2.6",
+    "vue-tsc": "^3.1.8"
+  }
+}

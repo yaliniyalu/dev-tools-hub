@@ -3,7 +3,7 @@
     "title": "Dev Terminal Hub (Local Test)",
     "autoStartOnBoot": false,
     "bufferChars": 30000,
-    "defaultCwd": ".",
+    "defaultCwd": "../..",
     "defaultShell": "powershell.exe",
     "defaultEnv": {}
   },
@@ -13,7 +13,7 @@
       "name": "Project Root",
       "command": "node --version",
       "autoStart": false,
-      "cwd": ".",
+      "cwd": "../..",
       "env": {}
     }
   ]
