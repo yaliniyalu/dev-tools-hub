@@ -78,6 +78,8 @@ importers:
         specifier: ^3.1.8
         version: 3.3.14(typescript@5.9.3)
 
+  tools/notification-gateway: {}
+
 packages:
 
   '@babel/helper-string-parser@7.29.15':

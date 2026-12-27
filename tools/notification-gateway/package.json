@@ -1,0 +1,9 @@
+{
+  "name": "fake-notification-gateway",
+  "version": "1.0.0",
+  "description": "Local fake SMS and push HTTP gateway with a browser inbox",
+  "bin": { "fake-notification-gateway": "./server.mjs" },
+  "files": ["server.mjs", "public/", "README.md"],
+  "engines": { "node": ">=22" },
+  "scripts": { "start": "node server.mjs" }
+}

@@ -4,7 +4,8 @@
   "scripts": {
     "start": "node tools/dev-terminal-hub/bin/dev-terminal-hub.js --config ./tools/dev-terminal-hub/dev.config.json",
     "dev": "node tools/dev-terminal-hub/bin/dev-terminal-hub.js --config ./tools/dev-terminal-hub/dev.config.json",
-    "env:edit": "node tools/env-editor/bin/env-edit.mjs"
+    "env:edit": "node tools/env-editor/bin/env-edit.mjs",
+    "notifications:fake": "node tools/notification-gateway/server.mjs"
   },
   "packageManager": "pnpm@10.33.0"
 }

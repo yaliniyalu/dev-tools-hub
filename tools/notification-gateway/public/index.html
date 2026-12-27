@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Fake Notification Gateway</title>
+    <link rel="stylesheet" href="/style.css">
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <span class="brand">Notification Gateway</span>
+        <span id="connection" class="connection" role="status">Connecting</span>
+      </div>
+    </header>
+    <main>
+      <div class="intro">
+        <h1>Notification inbox</h1>
+        <p>Inspect the SMS and push requests your app sends during development.</p>
+      </div>
+      <div class="layout">
+        <section class="panel inbox" aria-label="Captured notifications">
+          <div class="inbox-header">
+            <div id="filters" class="filters" role="group" aria-label="Filter notifications by channel">
+              <button type="button" data-channel="all" aria-pressed="true">All</button>
+              <button type="button" data-channel="sms" aria-pressed="false">SMS</button>
+              <button type="button" data-channel="push" aria-pressed="false">Push</button>
+            </div>
+            <span id="count" class="muted" role="status"></span>
+          </div>
+          <div id="empty" class="empty">
+            <div class="empty-icon" aria-hidden="true">&#9993;</div>
+            <h2 id="empty-title">Loading notifications</h2>
+            <p id="empty-text"></p>
+          </div>
+          <ul id="messages" class="messages" hidden></ul>
+        </section>
+        <aside class="panel endpoints" aria-labelledby="endpoints-title">
+          <h2 id="endpoints-title">API endpoints</h2>
+          <p class="muted">Send a JSON POST to capture a notification.</p>
+          <div class="endpoint">
+            <label for="sms-url">SMS</label>
+            <div class="url-row">
+              <input id="sms-url" type="text" readonly>
+              <button type="button" data-copy="sms-url" aria-label="Copy SMS endpoint">Copy</button>
+            </div>
+            <pre><code>{"to":"+1555010100","body":"Hello"}</code></pre>
+          </div>
+          <div class="endpoint">
+            <label for="push-url">Push</label>
+            <div class="url-row">
+              <input id="push-url" type="text" readonly>
+              <button type="button" data-copy="push-url" aria-label="Copy push endpoint">Copy</button>
+            </div>
+            <pre><code>{"to":"test-device","title":"Hello","body":"You have a message"}</code></pre>
+          </div>
+          <p id="copy-status" class="visually-hidden" role="status"></p>
+          <p class="footnote">Keeps the latest 100 captures until the server restarts.</p>
+        </aside>
+      </div>
+    </main>
+  </body>
+</html>

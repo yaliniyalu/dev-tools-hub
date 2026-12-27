@@ -15,6 +15,12 @@
       "autoStart": false,
       "cwd": "../..",
       "env": {}
+    },
+    {
+      "id": "notification-gateway",
+      "name": "Fake Notification Gateway",
+      "command": "node tools/notification-gateway/server.mjs",
+      "autoStart": false
     }
   ]
 }
