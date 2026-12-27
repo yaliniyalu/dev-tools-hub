@@ -12,7 +12,7 @@ npm install --save-dev <path-to-dev-terminal-hub>
 
 The package includes `node-pty`, which builds a native module during installation. Install the dependencies with the same package manager used by the host project.
 
-Create a config file in the host project's root. Pass its path explicitly with `--config`; the hub does not search the host project automatically. Paths in `defaultCwd` and command `cwd` values are relative to the config file's directory.
+Create a config file in the host project and pass its path with `--config`. You can also set `TERMINAL_CONFIG_PATH` when launching without `--config`. Relative `defaultCwd` and command `cwd` paths resolve from the directory of the file that defines them.
 
 ```json
 {
@@ -47,7 +47,21 @@ Add a script to the host project's `package.json`:
 }
 ```
 
-Run `npm run terminal-hub` and open <http://localhost:3005>. Set `PORT` to use another port. The CLI also accepts `--config <file>` and `--port <port>`.
+Run `npm run terminal-hub` and open <http://localhost:3005>. Use `--port <port>` or set `PORT` to use another port.
+
+## Shared and personal configs
+
+Commit your shared config and put personal commands or settings in a sibling file with the same name ending in `.local.json`. For example, with `--config ./config/dev-commands.json`, the hub automatically loads `./config/dev-commands.local.json` if it exists. Add `*.local.json` to the host project's `.gitignore`.
+
+Repeat `--config` to load additional files explicitly:
+
+```sh
+dev-terminal-hub --config ./config/dev-commands.json --config ./config/team-tools.json
+```
+
+Explicit files are required and load in the order given. The first file's optional local companion loads last when it hasn't already been listed. The hub adds commands from every file to the same dashboard and gives duplicate command IDs numeric suffixes. Later files override global settings they define, and `global.defaultEnv` merges by variable name. Commands that omit `cwd` use the resulting global default, which starts at the first config's directory.
+
+The dashboard's reload button rereads all files and picks up newly added or removed local companions.
 
 ## Use the hub from an MCP agent
 
@@ -81,4 +95,4 @@ bearer_token_env_var = "DEV_TERMINAL_HUB_TOKEN"
 
 The agent and browser share the same running processes and console buffer. Start the hub before connecting the agent.
 
-For local development in this repository, run `npm install` and then `npm start`. This uses the repository-only `dev.config.json`.
+For local development in this repository, run `npm install` and then `npm start`. This uses `dev.config.json` and loads `dev.config.local.json` if present. The repository already ignores `*.local.json`.

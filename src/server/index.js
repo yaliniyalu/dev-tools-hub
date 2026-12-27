@@ -11,8 +11,9 @@ const __dirname = path.dirname(__filename);
 const rootDir = path.resolve(__dirname, "../..");
 
 export async function startServer(options = {}) {
-  const configPath = options.configPath || process.env.TERMINAL_CONFIG_PATH;
-  if (!configPath) {
+  const fallbackPath = options.configPath || process.env.TERMINAL_CONFIG_PATH;
+  const configPaths = options.configPaths?.length ? options.configPaths : [fallbackPath].filter(Boolean);
+  if (!configPaths.length) {
     throw new Error("A config file is required. Pass --config <file> or set TERMINAL_CONFIG_PATH.");
   }
   const defaultPort = Number(options.port || process.env.PORT || 3005);
@@ -28,9 +29,8 @@ export async function startServer(options = {}) {
 
   const manager = createCommandManager({
     io,
-    configPath,
+    configPaths,
     defaultShell,
-    rootDir: path.dirname(configPath),
   });
 
   if (options.mcp) {
@@ -53,7 +53,9 @@ export async function startServer(options = {}) {
   const host = options.mcp ? "127.0.0.1" : undefined;
   server.listen(defaultPort, host, () => {
     console.log(`Server running on http://${host || "localhost"}:${defaultPort}`);
-    console.log(`Using config file: ${configPath}`);
+    for (const configPath of manager.snapshot().configPaths) {
+      console.log(`Using config file: ${configPath}`);
+    }
     if (options.mcp) console.log(`MCP endpoint: http://${host}:${defaultPort}/mcp`);
   });
 }

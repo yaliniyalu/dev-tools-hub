@@ -1,16 +1,17 @@
 import pty from 'node-pty';
+import path from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 import { loadConfigFromDisk } from './configLoader.js';
 
-export function createCommandManager({ io, configPath, defaultShell, rootDir }) {
+export function createCommandManager({ io, configPaths, defaultShell }) {
   const runtime = {
-    configPath,
+    configPaths,
     config: {
       global: {
         title: 'Terminal Command Manager',
         autoStartOnBoot: true,
         bufferChars: 30000,
-        defaultCwd: rootDir,
+        defaultCwd: path.dirname(configPaths[0]),
         defaultShell,
         defaultEnv: {}
       },
@@ -18,6 +19,7 @@ export function createCommandManager({ io, configPath, defaultShell, rootDir }) 
     },
     commands: new Map()
   };
+  let reloadInProgress;
 
   function toPublicState(command) {
     return {
@@ -38,7 +40,8 @@ export function createCommandManager({ io, configPath, defaultShell, rootDir }) 
 
   function snapshot() {
     return {
-      configPath: runtime.configPath,
+      configPath: runtime.configPaths[0],
+      configPaths: runtime.configPaths,
       global: runtime.config.global,
       commands: Array.from(runtime.commands.values()).map(toPublicState)
     };
@@ -260,30 +263,31 @@ export function createCommandManager({ io, configPath, defaultShell, rootDir }) 
   }
 
   function applyLoadedConfig(loaded) {
+    runtime.configPaths = loaded.configPaths;
     runtime.config = loaded.config;
     runtime.commands = new Map(loaded.commandEntries.map((entry) => [entry.id, entry]));
   }
 
-  function loadConfig() {
-    const loaded = loadConfigFromDisk({
-      configPath: runtime.configPath,
-      defaultShell,
-      rootDir
-    });
-
-    applyLoadedConfig(loaded);
+  function reloadConfig() {
+    if (!reloadInProgress) {
+      reloadInProgress = reloadFromDisk().finally(() => {
+        reloadInProgress = undefined;
+      });
+    }
+    return reloadInProgress;
   }
 
-  async function reloadConfig() {
+  async function reloadFromDisk() {
+    const loaded = loadConfigFromDisk({ configPaths, defaultShell });
     await stopAllCommands();
-    loadConfig();
+    applyLoadedConfig(loaded);
     broadcastSnapshot();
     await autoStartConfiguredCommands();
     broadcastSnapshot();
   }
 
   async function initialize() {
-    loadConfig();
+    applyLoadedConfig(loadConfigFromDisk({ configPaths, defaultShell }));
     await autoStartConfiguredCommands();
   }
 

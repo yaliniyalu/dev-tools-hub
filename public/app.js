@@ -47,7 +47,7 @@ fitAddon.fit();
 
 const state = {
   global: {},
-  configPath: '',
+  configPaths: [],
   commands: new Map(),
   selectedId: null,
   view: 'terminal',
@@ -327,7 +327,10 @@ function writeActiveTerminal() {
 
 function renderHeader() {
   elements.appTitle.textContent = state.global.title || 'Terminal Manager';
-  elements.configPath.textContent = state.configPath ? `Config: ${state.configPath}` : 'Config not loaded';
+  const configLabel = state.configPaths.length === 1 ? 'Config' : 'Configs';
+  elements.configPath.textContent = state.configPaths.length
+    ? `${configLabel}: ${state.configPaths.join(', ')}`
+    : 'Config not loaded';
   elements.commandCount.textContent = `${state.commands.size} commands`;
 
   const active = state.commands.get(state.selectedId);
@@ -584,7 +587,7 @@ function render() {
 
 socket.on('state:snapshot', (payload) => {
   state.global = payload.global || {};
-  state.configPath = payload.configPath || '';
+  state.configPaths = payload.configPaths || (payload.configPath ? [payload.configPath] : []);
   state.commands = new Map();
 
   for (const command of payload.commands || []) {
@@ -681,7 +684,7 @@ elements.restartAllBtn.addEventListener('click', () => {
 
 elements.reloadConfigBtn.addEventListener('click', () => {
   socket.emit('config:reload');
-  setNotice('Reloading config: stopping all commands first...');
+  setNotice('Reloading config files...');
 });
 
 window.addEventListener('resize', () => {

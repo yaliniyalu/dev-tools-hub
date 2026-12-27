@@ -78,11 +78,12 @@ function normalizeCommand(rawCommand, index, globalCfg, usedIds, rootDir) {
   };
 }
 
-export function loadConfigFromDisk({ configPath, defaultShell, rootDir }) {
+function readConfig(configPath, { optional = false } = {}) {
   let raw;
   try {
     raw = fs.readFileSync(configPath, 'utf8');
   } catch (error) {
+    if (optional && error.code === 'ENOENT') return null;
     throw new Error(`Unable to read config file at ${configPath}: ${error.message}`);
   }
 
@@ -93,12 +94,50 @@ export function loadConfigFromDisk({ configPath, defaultShell, rootDir }) {
     throw new Error(`Invalid JSON in config file ${configPath}: ${error.message}`);
   }
 
-  const global = normalizeGlobal(parsed.global, { defaultShell, rootDir });
-  const rawCommands = Array.isArray(parsed.commands) ? parsed.commands : [];
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error(`Config file ${configPath} must contain a JSON object.`);
+  }
+  return { configPath, parsed, rootDir: path.dirname(configPath) };
+}
+
+export function loadConfigFromDisk({ configPaths, defaultShell }) {
+  const paths = [...new Set(configPaths.map((configPath) => path.resolve(configPath)))];
+  const sources = paths.map((configPath) => readConfig(configPath));
+  const primary = sources[0];
+  const { name, ext } = path.parse(primary.configPath);
+  const localPath = path.join(primary.rootDir, `${name}.local.json`);
+  if (!(ext.toLowerCase() === '.json' && name.toLowerCase().endsWith('.local')) && !paths.includes(localPath)) {
+    const local = readConfig(localPath, { optional: true });
+    if (local) sources.push(local);
+  }
+
+  const rawGlobal = {};
+  let globalRootDir = primary.rootDir;
+  for (const { parsed, rootDir } of sources) {
+    const overrides = parsed.global;
+    if (!overrides || typeof overrides !== 'object') continue;
+    if (Object.hasOwn(overrides, 'defaultCwd')) globalRootDir = rootDir;
+    const defaultEnv = overrides.defaultEnv && typeof overrides.defaultEnv === 'object'
+      ? { ...rawGlobal.defaultEnv, ...overrides.defaultEnv }
+      : rawGlobal.defaultEnv;
+    Object.assign(rawGlobal, overrides, { defaultEnv });
+  }
+  const global = normalizeGlobal(rawGlobal, { defaultShell, rootDir: globalRootDir });
   const usedIds = new Set();
-  const commandEntries = rawCommands.map((entry, index) => normalizeCommand(entry, index, global, usedIds, rootDir));
+  const commandEntries = [];
+  for (const { configPath, parsed, rootDir } of sources) {
+    const rawCommands = Array.isArray(parsed.commands) ? parsed.commands : [];
+    for (const entry of rawCommands) {
+      try {
+        commandEntries.push(normalizeCommand(entry, commandEntries.length, global, usedIds, rootDir));
+      } catch (error) {
+        throw new Error(`Invalid command in config file ${configPath}: ${error.message}`);
+      }
+    }
+  }
 
   return {
+    configPaths: sources.map((source) => source.configPath),
     config: {
       global,
       commands: commandEntries.map((command) => ({
